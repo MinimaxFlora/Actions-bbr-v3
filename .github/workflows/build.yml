@@ -21,7 +21,7 @@ concurrency:
 
 jobs:
   preflight:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     outputs:
       kernel_version: ${{ steps.plan.outputs.kernel_version }}
       raw_kernel_version: ${{ steps.plan.outputs.raw_kernel_version }}
@@ -29,7 +29,7 @@ jobs:
       build_needed: ${{ steps.plan.outputs.build_needed }}
     steps:
       - name: 检出代码
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
 
       - name: 脚本回归检查
         run: |
@@ -87,10 +87,10 @@ jobs:
   cleanup:
     needs: preflight
     if: needs.preflight.outputs.build_needed == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     steps:
       - name: 删除旧的工作流运行记录
-        uses: Mattraks/delete-workflow-runs@main
+        uses: Mattraks/delete-workflow-runs@v2
         with:
           retain_days: 14
           keep_minimum_runs: 10
@@ -103,34 +103,34 @@ jobs:
       matrix:
         include:
           - arch: x86_64
-            runs_on: ubuntu-latest
+            runs_on: ubuntu-26.04
             profile: standard
             profile_name: BBRv3
             release_suffix: ""
-            localversion: -joeyblog-bbrv3
+            localversion: -minimaxflora-bbrv3
           - arch: arm64
-            runs_on: ubuntu-24.04-arm
+            runs_on: ubuntu-26.04-arm
             profile: standard
             profile_name: BBRv3
             release_suffix: ""
-            localversion: -joeyblog-bbrv3
+            localversion: -minimaxflora-bbrv3
           - arch: x86_64
-            runs_on: ubuntu-latest
+            runs_on: ubuntu-26.04
             profile: max
             profile_name: BBRv3 Max
             release_suffix: -max
-            localversion: -joeyblog-bbrv3-max
+            localversion: -minimaxflora-bbrv3-max
           - arch: arm64
-            runs_on: ubuntu-24.04-arm
+            runs_on: ubuntu-26.04-arm
             profile: max
             profile_name: BBRv3 Max
             release_suffix: -max
-            localversion: -joeyblog-bbrv3-max
+            localversion: -minimaxflora-bbrv3-max
     runs-on: ${{ matrix.runs_on }}
     env:
       ARCH: ${{ matrix.arch }}
       KERNEL_VERSION: ${{ needs.preflight.outputs.kernel_version }}
-      KBUILD_BUILD_USER: byjoey
+      KBUILD_BUILD_USER: minimaxflora
       KBUILD_BUILD_HOST: actions-bbr-v3
     steps:
       - name: 检查是否已发布
@@ -147,7 +147,7 @@ jobs:
 
       - name: 检出代码
         if: env.BUILD_NEEDED == 'true'
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
 
       - name: 安装依赖项
         if: env.BUILD_NEEDED == 'true'
@@ -192,9 +192,9 @@ jobs:
           mv net/ipv4/tcp_bbr.c.tmp net/ipv4/tcp_bbr.c
 
           if [ "${{ matrix.profile }}" = "max" ]; then
-            echo 'MODULE_DESCRIPTION("TCP BBR v3 Max - aggressive throughput profile by Joey");' >> net/ipv4/tcp_bbr.c
+            echo 'MODULE_DESCRIPTION("TCP BBR v3 Max - aggressive throughput profile by MinimaxFlora");' >> net/ipv4/tcp_bbr.c
           else
-            echo 'MODULE_DESCRIPTION("TCP BBR v3 (Bottleneck Bandwidth and RTT) - Compiled & Optimized by Joey");' >> net/ipv4/tcp_bbr.c
+            echo 'MODULE_DESCRIPTION("TCP BBR v3 (Bottleneck Bandwidth and RTT) - Compiled & Optimized by MinimaxFlora");' >> net/ipv4/tcp_bbr.c
           fi
           
           tail -n 5 net/ipv4/tcp_bbr.c
@@ -208,7 +208,7 @@ jobs:
 
       - name: 上传最终配置文件
         if: env.BUILD_NEEDED == 'true' && matrix.profile == 'standard'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: config-${{ matrix.arch }}-${{ matrix.profile }}-${{ env.KERNEL_VERSION }}
           path: ./build-configs/${{ matrix.arch }}*.config
@@ -267,38 +267,38 @@ jobs:
 
       - name: 上传发布标记
         if: env.BUILD_NEEDED == 'true' && env.PUBLISH_NEEDED == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: publish-${{ matrix.arch }}-${{ matrix.profile }}-${{ env.KERNEL_VERSION }}
           path: ./publish-markers/${{ matrix.arch }}-${{ matrix.profile }}
 
       - name: 上传 deb 包
         if: env.BUILD_NEEDED == 'true' && env.PUBLISH_NEEDED == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: deb-${{ matrix.arch }}-${{ matrix.profile }}
           path: ./kernel/linux-*.deb
 
       - name: 发布到 GitHub Release
         if: env.BUILD_NEEDED == 'true' && env.PUBLISH_NEEDED == 'true'
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ matrix.arch }}-${{ env.KERNEL_VERSION }}${{ matrix.release_suffix }}
           files: |
             ./kernel/linux-*.deb
             ./build-configs/${{ matrix.arch }}-${{ env.KERNEL_VERSION }}.config
-          body: "带有 ${{ matrix.profile_name }} 的最新内核，适用于 ${{ matrix.arch }} 架构。Compiled & Optimized by Joey."
+          body: "带有 ${{ matrix.profile_name }} 的最新内核，适用于 ${{ matrix.arch }} 架构。Compiled & Optimized by MinimaxFlora."
 
   update-config-baseline:
     needs: [preflight, build]
     if: ${{ always() && needs.preflight.outputs.build_needed == 'true' && needs.build.result == 'success' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     steps:
       - name: 检出代码
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
 
       - name: 下载本轮最终配置
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         continue-on-error: true
         with:
           pattern: config-*-standard-*
@@ -306,7 +306,7 @@ jobs:
           merge-multiple: true
 
       - name: 下载发布标记
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         continue-on-error: true
         with:
           pattern: publish-*-standard-*
