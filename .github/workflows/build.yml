@@ -148,6 +148,15 @@ jobs:
       - name: 检出代码
         if: env.BUILD_NEEDED == 'true'
         uses: actions/checkout@v7
+      - name: 清理磁盘空间
+        if: env.BUILD_NEEDED == 'true' && matrix.arch == 'arm64'
+        run: |
+          df -h
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/local/share/powershell /usr/share/swift /opt/az || true
+          sudo docker image prune --all --force || true
+          sudo apt-get clean || true
+          df -h
+
 
       - name: 安装依赖项
         if: env.BUILD_NEEDED == 'true'
@@ -206,7 +215,7 @@ jobs:
         run: |
           bash "$GITHUB_WORKSPACE/scripts/prepare-kernel-config.sh" "${{ matrix.arch }}"
 
-      - name: 上传最终配置文件
+        - name: 上传最终配置文件
         if: env.BUILD_NEEDED == 'true' && matrix.profile == 'standard'
         uses: actions/upload-artifact@v7
         with:
@@ -227,8 +236,9 @@ jobs:
         if: env.BUILD_NEEDED == 'true'
         working-directory: ./kernel/linux
         run: |
+          df -h
           if [ "${{ matrix.arch }}" = "arm64" ]; then
-            make ARCH=arm64 bindeb-pkg -j$(nproc) LOCALVERSION=${{ matrix.localversion }} KDEB_COMPRESS=gzip skipdbg=true
+            make ARCH=arm64 bindeb-pkg -j$(nproc) LOCALVERSION=${{ matrix.localversion }} KDEB_COMPRESS=gzip skipdbg=true INSTALL_MOD_STRIP=1
           else
             make bindeb-pkg -j$(nproc) LOCALVERSION=${{ matrix.localversion }} KDEB_COMPRESS=gzip skipdbg=true
           fi
