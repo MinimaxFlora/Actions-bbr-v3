@@ -214,8 +214,8 @@ jobs:
         working-directory: ./kernel/linux
         run: |
           bash "$GITHUB_WORKSPACE/scripts/prepare-kernel-config.sh" "${{ matrix.arch }}"
-
-        - name: 上传最终配置文件
+          
+      - name: 上传最终配置文件
         if: env.BUILD_NEEDED == 'true' && matrix.profile == 'standard'
         uses: actions/upload-artifact@v7
         with:
