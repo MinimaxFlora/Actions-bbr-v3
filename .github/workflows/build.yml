@@ -238,7 +238,7 @@ jobs:
         run: |
           df -h
           if [ "${{ matrix.arch }}" = "arm64" ]; then
-            make ARCH=arm64 bindeb-pkg -j$(nproc) LOCALVERSION=${{ matrix.localversion }} KDEB_COMPRESS=gzip skipdbg=true INSTALL_MOD_STRIP=1
+            make ARCH=arm64 bindeb-pkg LOCALVERSION=${{ matrix.localversion }} KDEB_COMPRESS=gzip skipdbg=true INSTALL_MOD_STRIP=1
           else
             make bindeb-pkg -j$(nproc) LOCALVERSION=${{ matrix.localversion }} KDEB_COMPRESS=gzip skipdbg=true
           fi
